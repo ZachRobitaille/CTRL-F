@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#101821">
+<title>Le jeu du Ctrl+F · Jeux LRiO</title>
+<style>
+:root{color-scheme:dark;--bg:#101821;--panel:#17232e;--line:#32424e;--text:#f4f7f8;--muted:#b5c5cc;--mint:#a6f1d2;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:1rem/1.55 system-ui,sans-serif}
+button,a{font:inherit}
+a{color:var(--mint);text-underline-offset:.2em}
+button{color:inherit;cursor:pointer}
+:is(a,button):focus-visible{outline:3px solid var(--mint);outline-offset:4px}
+header{border-bottom:1px solid var(--line)}
+header div{max-width:72rem;margin:auto;padding:1rem clamp(1rem,4vw,3rem);display:flex;align-items:center;gap:.85rem;font-weight:750}
+header span{color:var(--muted);font-weight:550}
+kbd{font:700 1rem var(--mono);color:var(--mint);padding:.3rem .55rem;border:1px solid #507365;border-radius:.35rem;background:#192b2b}
+main{max-width:72rem;margin:auto;padding:clamp(1.8rem,5vw,4.2rem) clamp(1rem,4vw,3rem) 3rem}
+h1,h2,p{margin:0}
+h1{font-size:clamp(2.65rem,6.4vw,5.2rem);letter-spacing:-.075em;line-height:1.02}
+h1 strong{color:var(--mint)}
+h2{font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.2;letter-spacing:-.025em}
+.intro{max-width:42rem;margin-top:1rem;color:var(--muted);font-size:1.075rem}
+.layout{display:grid;grid-template-columns:1fr minmax(19rem,.85fr);gap:clamp(1.5rem,5vw,4rem);align-items:start;margin-top:2.5rem}
+.docs{list-style:none;margin:.65rem 0 0;padding:0;border-top:1px solid var(--line)}
+.docs li{border-bottom:1px solid var(--line)}
+.docs button{width:100%;display:grid;grid-template-columns:2rem minmax(0,1fr);gap:.75rem;align-items:center;text-align:left;min-height:3.4rem;background:none;border:0;padding:.6rem .65rem;border-radius:.3rem;font-weight:650}
+.docs button:hover,.docs button[aria-pressed="true"]{background:#203734;color:var(--mint)}
+.num,.eyebrow{font:650 .875rem/1.4 var(--mono);color:var(--mint)}
+.panel{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:1rem;padding:clamp(1rem,3vw,1.75rem)}
+.panel h2,.reader h1,.project h1{margin-top:.4rem}
+canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;background:#fff;image-rendering:pixelated}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;margin-top:1.1rem}
+.primary{display:inline-block;padding:.55rem .85rem;border-radius:.5rem;color:#11241d;background:var(--mint);text-decoration:none;font-weight:750}
+.note{margin-top:1rem;color:var(--muted);font-size:.95rem}
+.reader{max-width:48rem}
+.reader h1,.project h1{font-size:clamp(2.2rem,5.5vw,4.6rem);overflow-wrap:anywhere}
+.reader h2{margin-top:2rem}
+.toc{list-style:none;padding:0;margin:.7rem 0 0;border-top:1px solid var(--line)}
+.toc li{display:grid;grid-template-columns:2.25rem minmax(0,1fr);gap:.75rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
+.toc .num{padding-top:.25rem}
+.project{text-align:center;display:grid;justify-items:center;padding-top:clamp(1.25rem,4vh,3rem)}
+.project canvas{width:min(46vh,80vw,29rem);margin:1.1rem auto .65rem}
+.project .actions{justify-content:center}
+[hidden]{display:none!important}
+@media(max-width:44rem){.layout{grid-template-columns:1fr;margin-top:1.75rem}.docs button{min-height:3.25rem}}
+</style>
+</head>
+<body>
+<header><div><kbd>Ctrl+F</kbd><span>Jeux LRiO</span></div></header>
+<main id="app"></main>
+<noscript><p>Activez JavaScript pour ouvrir les tables des matières.</p></noscript>
+<script>
+// Remplacer les titres et les chapitres ci-dessous par les données des cinq textes.
+// Passer demonstration à false une fois les cinq tables des matières en place.
+const demonstration = true;
+const documents = [
+  [
+    "Conception d’un télescope",
+    "Introduction",
+    "Architecture et contraintes optiques",
+    "Conception du miroir primaire",
+    "Longueur focale et champ de vision",
+    "Alignement et aberrations",
+    "Validation expérimentale",
+    "Conclusion"
+  ],
+  [
+    "Transmission par fibre optique",
+    "Introduction",
+    "Propagation et modes guidés",
+    "Structure du cœur et de la gaine",
+    "Couplage de la source laser",
+    "Pertes par courbure",
+    "Mesures et discussion",
+    "Conclusion"
+  ],
+  [
+    "Caractérisation de capteurs",
+    "Introduction",
+    "Architecture des détecteurs",
+    "Bruit de lecture et courant d’obscurité",
+    "Mesures en faible flux",
+    "Temps d’exposition et rapport signal sur bruit",
+    "Comparaison des capteurs",
+    "Conclusion"
+  ],
+  [
+    "Spectroscopie optique",
+    "Introduction",
+    "Principes de la spectroscopie",
+    "Montage et choix de la source",
+    "Étalonnage spectral",
+    "Mesures d’absorption",
+    "Résolution et incertitudes",
+    "Conclusion"
+  ],
+  [
+    "Reconstruction d’images",
+    "Introduction",
+    "Acquisition des images",
+    "Caractérisation de l’objectif",
+    "Filtrage et contraste",
+    "Méthodes de reconstruction",
+    "Évaluation de la qualité d’image",
+    "Conclusion"
+  ]
+];
+// QR Code version 5-L, byte mode, one Reed–Solomon block and mask 0.
+function qrMatrix(value) {
+  const bytes = new TextEncoder().encode(value);
+  if (bytes.length > 106) throw new Error("Le lien est trop long pour ce code QR.");
+  const bits = [0, 1, 0, 0];
+  const append = (value, width) => {
+    for (let shift = width - 1; shift >= 0; shift--) bits.push((value >>> shift) & 1);
+  };
+  append(bytes.length, 8);
+  for (const byte of bytes) append(byte, 8);
+  append(0, 4);
+  while (bits.length % 8) bits.push(0);
+  const words = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    words.push(bits.slice(i, i + 8).reduce((word, bit) => word * 2 + bit, 0));
+  }
+  for (let pad = 0; words.length < 108; pad++) words.push(pad % 2 ? 0x11 : 0xec);
+  const multiply = (a, b) => {
+    let result = 0;
+    for (let i = 0; i < 8; i++) {
+      if (b & 1) result ^= a;
+      a <<= 1;
+      if (a & 256) a ^= 0x11d;
+      b >>>= 1;
+    }
+    return result;
+  };
+  let divisor = [1];
+  let root = 1;
+  for (let i = 0; i < 26; i++) {
+    const next = Array(divisor.length + 1).fill(0);
+    divisor.forEach((coefficient, j) => {
+      next[j] ^= coefficient;
+      next[j + 1] ^= multiply(coefficient, root);
+    });
+    divisor = next;
+    root = multiply(root, 2);
+  }
+  const remainder = [...words, ...Array(26).fill(0)];
+  for (let i = 0; i < words.length; i++) {
+    const factor = remainder[i];
+    divisor.forEach((coefficient, j) => { remainder[i + j] ^= multiply(coefficient, factor); });
+  }
+  const stream = [...words, ...remainder.slice(-26)];
+  const size = 37;
+  const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+  const set = (x, y, bit) => { if (x >= 0 && x < size && y >= 0 && y < size) matrix[y][x] = bit; };
+  for (let i = 0; i < size; i++) {
+    set(6, i, +(i % 2 === 0));
+    set(i, 6, +(i % 2 === 0));
+  }
+  for (const [cx, cy] of [[3, 3], [33, 3], [3, 33]]) {
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const distance = Math.max(Math.abs(dx), Math.abs(dy));
+      set(cx + dx, cy + dy, +(distance !== 2 && distance !== 4));
+    }
+  }
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    set(30 + dx, 30 + dy, +(Math.max(Math.abs(dx), Math.abs(dy)) !== 1));
+  }
+  const format = 0x77c4;
+  const formatBit = i => (format >>> i) & 1;
+  for (let i = 0; i < 6; i++) set(8, i, formatBit(i));
+  set(8, 7, formatBit(6));
+  set(8, 8, formatBit(7));
+  set(7, 8, formatBit(8));
+  for (let i = 9; i < 15; i++) set(14 - i, 8, formatBit(i));
+  for (let i = 0; i < 8; i++) set(size - 1 - i, 8, formatBit(i));
+  for (let i = 8; i < 15; i++) set(8, size - 15 + i, formatBit(i));
+  set(8, size - 8, 1);
+  let index = 0;
+  let upward = true;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right--;
+    for (let i = 0; i < size; i++) {
+      const y = upward ? size - 1 - i : i;
+      for (const x of [right, right - 1]) {
+        if (matrix[y][x] !== null) continue;
+        const bit = index < stream.length * 8 ? (stream[index >>> 3] >>> (7 - (index & 7))) & 1 : 0;
+        matrix[y][x] = bit ^ +((x + y) % 2 === 0);
+        index++;
+      }
+    }
+    upward = !upward;
+  }
+  return matrix;
+}
+const app = document.querySelector("#app");
+const here = new URL(location.href);
+function route(key, id) {
+  const url = new URL(here);
+  url.search = "";
+  url.hash = "";
+  if (key) url.searchParams.set(key, id);
+  return url.href;
+}
+const number = id => String(id).padStart(2, "0");
+const validId = id => /^[1-5]$/.test(id ?? "") ? Number(id) : 0;
+const hosted = /^https?:$/.test(here.protocol);
+function drawQr(canvas, url) {
+  const matrix = qrMatrix(url);
+  const unit = 8;
+  const quiet = 4;
+  canvas.width = canvas.height = (matrix.length + quiet * 2) * unit;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.fillStyle = "#000";
+  matrix.forEach((row, y) => row.forEach((pixel, x) => {
+    if (pixel) context.fillRect((x + quiet) * unit, (y + quiet) * unit, unit, unit);
+  }));
+}
+function exposeQr(canvas, message, url) {
+  canvas.hidden = true;
+  message.hidden = false;
+  if (!hosted) {
+    message.textContent = "Le code QR apparaîtra une fois le site ouvert à son adresse Web.";
+    return;
+  }
+  try {
+    drawQr(canvas, url);
+    canvas.hidden = false;
+    message.hidden = true;
+  } catch (error) {
+    message.textContent = error.message + " Le lien de la table des matières reste accessible.";
+  }
+}
+function showTable(id) {
+  const [title, ...chapters] = documents[id - 1];
+  app.className = "reader";
+  app.innerHTML = '<p class="eyebrow" id="document-number"></p><h1></h1><p class="note" id="demo"></p><h2>Table des matières</h2><ol class="toc"></ol>';
+  app.querySelector("#document-number").textContent = "Texte " + number(id) + " / 05";
+  app.querySelector("h1").textContent = title;
+  const demo = app.querySelector("#demo");
+  demo.hidden = !demonstration;
+  demo.textContent = "Table des matières fictive";
+  const toc = app.querySelector(".toc");
+  chapters.forEach((chapter, index) => {
+    const item = document.createElement("li");
+    const section = document.createElement("span");
+    section.className = "num";
+    section.textContent = number(index + 1);
+    const label = document.createElement("span");
+    label.textContent = chapter;
+    item.append(section, label);
+    toc.append(item);
+  });
+  document.title = title + " · Le jeu du Ctrl+F";
+}
+function showProjection(id) {
+  app.className = "project";
+  app.innerHTML = '<p class="eyebrow" id="document-number"></p><h1></h1><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><p>Scannez le code QR pour consulter la table des matières.</p><div class="actions"><a id="participant">Ouvrir la table des matières</a><a id="return">Retour aux cinq textes</a></div>';
+  app.querySelector("#document-number").textContent = "Texte " + number(id) + " / 05";
+  app.querySelector("h1").textContent = documents[id - 1][0];
+  app.querySelector("#participant").href = route("texte", id);
+  app.querySelector("#return").href = route();
+  exposeQr(app.querySelector("canvas"), app.querySelector("#qr-status"), route("texte", id));
+}
+function showHost() {
+  app.innerHTML = '<h1>Le jeu du <strong>Ctrl+F</strong></h1><p class="intro">Choisis un texte et projette son code QR pour ouvrir la table des matières sur les cellulaires.</p><div class="layout"><section aria-labelledby="docs-title"><h2 id="docs-title">Les cinq textes</h2><ul class="docs"></ul><p class="note" id="demo">Gabarit avec cinq tables des matières fictives.</p></section><section class="panel" aria-labelledby="selected-title"><p class="eyebrow" id="selected-number"></p><h2 id="selected-title"></h2><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><div class="actions"><a class="primary" id="project">Projeter le QR</a><a id="participant">Voir la table des matières</a></div></section></div>';
+  const list = app.querySelector(".docs");
+  app.querySelector("#demo").hidden = !demonstration;
+  const buttons = documents.map(([title], index) => {
+    const row = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    const n = document.createElement("span");
+    n.className = "num";
+    n.textContent = number(index + 1);
+    const label = document.createElement("span");
+    label.textContent = title;
+    button.append(n, label);
+    row.append(button);
+    list.append(row);
+    button.addEventListener("click", () => select(index + 1));
+    return button;
+  });
+  function select(id) {
+    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === id)));
+    app.querySelector("#selected-number").textContent = "Texte " + number(id) + " / 05";
+    app.querySelector("#selected-title").textContent = documents[id - 1][0];
+    const url = route("texte", id);
+    app.querySelector("#participant").href = url;
+    app.querySelector("#project").href = route("projection", id);
+    exposeQr(app.querySelector("canvas"), app.querySelector("#qr-status"), url);
+  }
+  select(1);
+}
+const textId = validId(here.searchParams.get("texte"));
+const projectionId = validId(here.searchParams.get("projection"));
+if (textId) showTable(textId);
+else if (projectionId) showProjection(projectionId);
+else showHost();
+</script>
+</body>
+</html>
