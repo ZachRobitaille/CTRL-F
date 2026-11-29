@@ -50,7 +50,7 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .team-field{max-width:22rem;margin-top:1rem}
 .word-fields{min-width:0;border:0;padding:0;margin:1.15rem 0 0}
 .word-fields legend{padding:0;margin-bottom:.45rem}
-.words,.result-words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+.words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
 .words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
 button:disabled{cursor:default;opacity:.65}
@@ -61,12 +61,13 @@ button:disabled{cursor:default;opacity:.65}
 .pdf-preview .actions{justify-content:space-between;margin:0 0 .7rem}
 .pdf-preview img{display:block;width:100%;height:auto;margin-bottom:.75rem;background:#fff;border-radius:.35rem}
 .results{display:grid;gap:1rem;margin-top:1.5rem}
-.result-words{margin-top:.9rem}
-.result-words h3{margin:0;color:var(--mint);font-size:1rem}
-.result-words ul{margin:.3rem 0 0;padding:0;list-style:none}
-.result-words li{padding:.25rem 0;overflow-wrap:anywhere}
-.result-words li span{color:var(--muted)}
-@media(max-width:36rem){.words,.result-words{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.result-table{margin-top:.9rem;overflow-x:auto}
+.result-table table{width:100%;min-width:26rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.result-table :is(th,td){padding:.55rem .75rem;border-bottom:1px solid var(--line);text-align:center}
+.result-table th:first-child{width:32%;text-align:left;overflow-wrap:anywhere}
+.result-table thead{color:var(--mint)}
+.result-table tbody tr:nth-child(even){background:#1c2b37}
+@media(max-width:36rem){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [hidden]{display:none!important}
 @media(max-width:44rem){.layout{grid-template-columns:1fr;margin-top:1.75rem}.docs button{min-height:3.25rem}}
 </style>
@@ -309,7 +310,7 @@ function showResults() {
   document.title = "Résultats · Le jeu du Ctrl+F";
   app.innerHTML = `
     <h1>Résultats</h1>
-    <p class="intro">Les estimations sont regroupées par auteur, puis par mot.</p>
+    <p class="intro">Pour chaque document, une ligne par équipe avec ses quatre estimations.</p>
     <button class="primary" type="button">Actualiser les résultats</button>
     <p class="feedback" role="status"></p>
     <div class="results"></div>`;
@@ -328,27 +329,29 @@ function showResults() {
         section.className = "panel";
         section.innerHTML = `
           <h2></h2><p class="note"></p>
-          <div class="result-words">${words.map(word => `
-            <section><h3>Mot ${word}</h3><ul></ul></section>`).join("")}</div>`;
+          <div class="result-table">
+            <table><thead><tr>
+              <th scope="col">Équipe</th>
+              ${words.map(word => `<th scope="col">Mot ${word}</th>`).join("")}
+            </tr></thead><tbody></tbody></table>
+          </div>`;
         section.querySelector("h2").textContent = author;
+        section.querySelector("table").setAttribute("aria-label", "Réponses pour " + author);
         section.querySelector("p").textContent = entries.length
           ? countFormat.format(entries.length) + (entries.length === 1 ? " équipe" : " équipes")
           : "Aucune réponse reçue.";
-        section.querySelector(".result-words").hidden = !entries.length;
-        section.querySelectorAll("ul").forEach((list, wordIndex) => {
-          const groups = new Map();
-          for (const { estimations } of entries) {
-            const value = estimations[wordIndex];
-            groups.set(value, (groups.get(value) ?? 0) + 1);
+        section.querySelector(".result-table").hidden = !entries.length;
+        const body = section.querySelector("tbody");
+        for (const { equipe, estimations } of entries) {
+          const row = body.insertRow();
+          const team = document.createElement("th");
+          team.scope = "row";
+          team.textContent = equipe;
+          row.append(team);
+          for (const estimate of estimations) {
+            row.insertCell().textContent = countFormat.format(estimate);
           }
-          for (const [value, count] of [...groups].sort(([a], [b]) => a - b)) {
-            const row = document.createElement("li");
-            const votes = document.createElement("span");
-            votes.textContent = countFormat.format(count) + (count === 1 ? " équipe" : " équipes");
-            row.append(countFormat.format(value) + " · ", votes);
-            list.append(row);
-          }
-        });
+        }
         return section;
       });
       results.replaceChildren(...sections);
