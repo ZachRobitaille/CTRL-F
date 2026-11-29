@@ -1,23 +1,25 @@
-# CTRL-F � Jeux LRiO
+# CTRL-F · Jeux LRiO
 
-Cinq tables des mati�res � projeter sous forme de codes QR. Chaque �quipe discute en personne, puis envoie une hypoth�se par texte depuis un cellulaire. Utilisez un nom distinct pour chaque �quipe et gardez le m�me nom pour les cinq textes.
+Trois tables des matières à consulter sur cellulaire à partir des codes QR. Pour chaque document, le présentateur annonce quatre mots à voix haute. Chaque équipe discute en personne, indique quatre nombres d’occurrences estimés, puis envoie ses réponses. Utilisez un nom distinct par équipe et gardez le même nom pour les trois documents.
 
 ## Lancer le jeu sur Windows
 
-Ouvrir le dossier du projet dans VS Code, puis ex�cuter dans son terminal PowerShell (Python 3.10 ou plus r�cent) :
+Ouvrir le dossier du projet dans VS Code, puis exécuter dans son terminal PowerShell (Python 3.10 ou plus récent) :
 
 ```powershell
 py -3 serveur.py
 ```
 
-1. Connecter l'ordinateur et les cellulaires au m�me r�seau Wi-Fi. Si Windows demande une autorisation de pare-feu, autoriser Python sur le r�seau priv� utilis� pour le jeu.
-2. Dans un second terminal, lancer `ipconfig` et relever l'adresse IPv4 de la carte Wi-Fi. Sur l'ordinateur, ouvrir `http://ADRESSE-IPV4:8000/` en rempla�ant `ADRESSE-IPV4` par cette adresse. Choisir le texte et cliquer sur **Projeter le QR**.
-3. Scanner un QR avec un cellulaire sur le r�seau avant la partie. Si le r�seau isole les appareils les uns des autres, utiliser un r�seau qui permet aux cellulaires de joindre l'ordinateur, par exemple un point d'acc�s test� � l'avance.
-4. Pour projeter les r�sultats, ouvrir [la page organisateur](http://127.0.0.1:8000/resultats) sur l'ordinateur qui ex�cute le serveur. Cliquer sur **Actualiser les r�sultats** pour afficher les nouvelles r�ponses. Les propositions identiques � la casse et aux espaces pr�s sont regroup�es, puis tri�es par nombre d'�quipes.
+1. Connecter l’ordinateur et les cellulaires au même réseau Wi-Fi. Si Windows demande une autorisation de pare-feu, autoriser Python sur le réseau privé utilisé pour le jeu.
+2. Dans un second terminal, lancer `ipconfig` et relever l’adresse IPv4 de la carte Wi-Fi. Sur l’ordinateur, ouvrir `http://ADRESSE-IPV4:8000/` en remplaçant `ADRESSE-IPV4` par cette adresse. Choisir le texte et cliquer sur **Projeter le QR**.
+3. Scanner un QR avec un cellulaire sur le réseau avant la partie. Si le réseau isole les appareils les uns des autres, utiliser un réseau qui permet aux cellulaires de joindre l’ordinateur, par exemple un point d’accès testé à l’avance.
+4. Pour projeter les résultats, ouvrir [la page organisateur](http://127.0.0.1:8000/resultats) sur l’ordinateur qui exécute le serveur. Cliquer sur **Actualiser les résultats** pour afficher les nouvelles réponses. Pour chaque auteur et chaque mot, la page affiche le nombre d’équipes ayant donné chaque estimation.
 
-## Tables des mati�res et donn�es
+GitHub Pages sert d’aperçu public des documents. Pour recevoir les réponses, projetez les QR ouverts à partir de l’adresse IPv4 du serveur Python à l’étape 2.
 
-- Remplacer les cinq listes de chapitres du tableau `documents` dans `index.html`, puis passer `demonstration` � `false`. Les cinq liens `/?texte=1` � `/?texte=5` servent de cibles pour les QR. Le site affiche des num�ros de texte pour garder les titres � deviner.
-- Les noms d'�quipe et les hypoth�ses sont enregistr�s dans `reponses.sqlite3`. La page de r�sultats et son API renvoient uniquement les hypoth�ses et les num�ros de texte. Le fichier SQLite est exclu de Git et ne peut pas �tre t�l�charg� depuis le serveur.
-- Pour une partie d'essai ou une nouvelle partie, ex�cuter `py -3 serveur.py --base essai.sqlite3` avec un nom de fichier diff�rent. Relancer avec le m�me fichier permet de retrouver les r�ponses d�j� enregistr�es.
-- Une �quipe dispose d'une r�ponse par texte. Renvoyer la m�me hypoth�se confirme l'enregistrement sans cr�er de doublon.
+## Tables des matières et données
+
+- `/?texte=1` ouvre Béatrice Lessard-Hamel, `/?texte=2` Denis Brousseau et `/?texte=3` Gabriel Tayama. Le dossier `documents/` contient les pages de table des matières des extraits et leurs aperçus pour cellulaire.
+- Les noms d’équipe et les estimations sont enregistrés dans `reponses.sqlite3`. La page de résultats reçoit uniquement les estimations et les numéros de texte. Le fichier SQLite est exclu de Git et ne peut pas être téléchargé depuis le serveur. Les réponses de la version à texte libre restent dans leur table d’origine.
+- Pour une partie d’essai ou une nouvelle partie, exécuter `py -3 serveur.py --base essai.sqlite3` avec un nom de fichier différent. Relancer avec le même fichier permet de retrouver les réponses déjà enregistrées.
+- Une équipe dispose d’un envoi par document. Renvoyer les mêmes quatre estimations confirme l’enregistrement sans créer de doublon.

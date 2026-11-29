@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#101821">
-<title>Le jeu du Ctrl+F � Jeux LRiO</title>
+<title>Le jeu du Ctrl+F · Jeux LRiO</title>
 <style>
 :root{color-scheme:dark;--bg:#101821;--panel:#17232e;--line:#32424e;--text:#f4f7f8;--muted:#b5c5cc;--mint:#a6f1d2;--mono:ui-monospace,Consolas,monospace}
 *{box-sizing:border-box}
@@ -38,27 +38,33 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .note{margin-top:1rem;color:var(--muted);font-size:.95rem}
 .reader{max-width:48rem}
 .reader h1,.project h1{font-size:clamp(2.2rem,5.5vw,4.6rem);overflow-wrap:anywhere}
-.reader h2{margin-top:2rem}
-.toc{list-style:none;padding:0;margin:.7rem 0 0;border-top:1px solid var(--line)}
-.toc li{display:grid;grid-template-columns:2.25rem minmax(0,1fr);gap:.75rem;padding:.8rem 0;border-bottom:1px solid var(--line)}
-.toc .num{padding-top:.25rem}
 .project{text-align:center;display:grid;justify-items:center;padding-top:clamp(1.25rem,4vh,3rem)}
 .project canvas{width:min(46vh,80vw,29rem);margin:1.1rem auto .65rem}
 .project .actions{justify-content:center}
-.guess{margin-top:2.25rem}
-.guess h2{margin-top:0}
-.guess label{display:block;margin:.9rem 0 .3rem;font-weight:650}
-.guess :is(input,textarea){display:block;width:100%;padding:.65rem .75rem;color:var(--text);background:var(--bg);border:1px solid #637781;border-radius:.45rem;font:inherit}
-.guess textarea{resize:vertical;min-height:6rem}
+.guess{margin-top:1.35rem}
+.guess label,.guess legend{font-weight:650}
+.guess label{display:block}
+.guess input{display:block;width:100%;min-width:0;margin-top:.35rem;padding:.65rem .75rem;color:var(--text);background:var(--bg);border:1px solid #637781;border-radius:.45rem;font:inherit}
+.team-field{max-width:22rem;margin-top:1rem}
+.word-fields{min-width:0;border:0;padding:0;margin:1.15rem 0 0}
+.word-fields legend{padding:0;margin-bottom:.45rem}
+.words,.result-words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+.words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
-button:disabled{cursor:wait;opacity:.65}
+button:disabled{cursor:default;opacity:.65}
 .feedback:empty{display:none}
 .feedback{margin-top:.75rem;color:var(--mint)}
 .feedback.error{color:#ffc7b9}
+.pdf-preview{margin-top:1.9rem}
+.pdf-preview .actions{justify-content:space-between;margin:0 0 .7rem}
+.pdf-preview img{display:block;width:100%;height:auto;margin-bottom:.75rem;background:#fff;border-radius:.35rem}
 .results{display:grid;gap:1rem;margin-top:1.5rem}
-.results .panel{padding:1rem 1.25rem}
-.results .toc li{grid-template-columns:minmax(0,1fr) auto;overflow-wrap:anywhere}
-.results .toc li span:last-child{color:var(--muted);white-space:nowrap}
+.result-words{margin-top:.9rem}
+.result-words h3{margin:0;color:var(--mint);font-size:1rem}
+.result-words ul{margin:.3rem 0 0;padding:0;list-style:none}
+.result-words li{padding:.25rem 0;overflow-wrap:anywhere}
+.result-words li span{color:var(--muted)}
+@media(max-width:36rem){.words,.result-words{grid-template-columns:repeat(2,minmax(0,1fr))}}
 [hidden]{display:none!important}
 @media(max-width:44rem){.layout{grid-template-columns:1fr;margin-top:1.75rem}.docs button{min-height:3.25rem}}
 </style>
@@ -66,59 +72,16 @@ button:disabled{cursor:wait;opacity:.65}
 <body>
 <header><div><kbd>Ctrl+F</kbd><span>Jeux LRiO</span></div></header>
 <main id="app"></main>
-<noscript><p>Activez JavaScript pour ouvrir les tables des mati�res.</p></noscript>
+<noscript><p>Activez JavaScript pour ouvrir les tables des matières.</p></noscript>
 <script>
-// Remplacer les chapitres ci-dessous par les tables des mati�res des cinq textes.
-// Passer demonstration � false une fois les cinq tables des mati�res en place.
-const demonstration = true;
 const documents = [
-  [
-    "Introduction",
-    "Architecture et contraintes optiques",
-    "Conception du miroir primaire",
-    "Longueur focale et champ de vision",
-    "Alignement et aberrations",
-    "Validation exp�rimentale",
-    "Conclusion"
-  ],
-  [
-    "Introduction",
-    "Propagation et modes guid�s",
-    "Structure du cour et de la gaine",
-    "Couplage de la source laser",
-    "Pertes par courbure",
-    "Mesures et discussion",
-    "Conclusion"
-  ],
-  [
-    "Introduction",
-    "Architecture des d�tecteurs",
-    "Bruit de lecture et courant d'obscurit�",
-    "Mesures en faible flux",
-    "Temps d'exposition et rapport signal sur bruit",
-    "Comparaison des capteurs",
-    "Conclusion"
-  ],
-  [
-    "Introduction",
-    "Principes de la spectroscopie",
-    "Montage et choix de la source",
-    "�talonnage spectral",
-    "Mesures d'absorption",
-    "R�solution et incertitudes",
-    "Conclusion"
-  ],
-  [
-    "Introduction",
-    "Acquisition des images",
-    "Caract�risation de l'objectif",
-    "Filtrage et contraste",
-    "M�thodes de reconstruction",
-    "�valuation de la qualit� d'image",
-    "Conclusion"
-  ]
+  { author: "Béatrice Lessard-Hamel", slug: "lessard-hamel", pages: 2 },
+  { author: "Denis Brousseau", slug: "brousseau", pages: 2 },
+  { author: "Gabriel Tayama", slug: "tayama", pages: 4 }
 ];
-// QR Code version 5-L, byte mode, one Reed-Solomon block and mask 0.
+const words = [1, 2, 3, 4];
+const countFormat = new Intl.NumberFormat("fr-CA");
+// QR Code version 5-L, byte mode, one Reed–Solomon block and mask 0.
 function qrMatrix(value) {
   const bytes = new TextEncoder().encode(value);
   if (bytes.length > 106) throw new Error("Le lien est trop long pour ce code QR.");
@@ -215,7 +178,7 @@ function route(key, id) {
   return url.href;
 }
 const number = id => String(id).padStart(2, "0");
-const validId = id => /^[1-5]$/.test(id ?? "") ? Number(id) : 0;
+const validId = id => /^[1-3]$/.test(id ?? "") ? Number(id) : 0;
 const hosted = /^https?:$/.test(here.protocol);
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(here.hostname);
 function drawQr(canvas, url) {
@@ -235,11 +198,11 @@ function exposeQr(canvas, message, url) {
   canvas.hidden = true;
   message.hidden = false;
   if (!hosted) {
-    message.textContent = "Le code QR appara�tra une fois le site ouvert � son adresse Web.";
+    message.textContent = "Le code QR apparaîtra une fois le site ouvert à son adresse Web.";
     return;
   }
   if (local) {
-    message.textContent = "Pour cr�er un QR lisible par les cellulaires, ouvre cette page avec l'adresse IPv4 de ton ordinateur.";
+    message.textContent = "Pour créer un QR lisible par les cellulaires, ouvre cette page avec l’adresse IPv4 de ton ordinateur.";
     return;
   }
   try {
@@ -247,61 +210,74 @@ function exposeQr(canvas, message, url) {
     canvas.hidden = false;
     message.hidden = true;
   } catch (error) {
-    message.textContent = error.message + " Le lien de la table des mati�res reste accessible.";
+    message.textContent = error.message + " Le lien de la table des matières reste accessible.";
   }
 }
 function showTable(id) {
-  const chapters = documents[id - 1];
-  const title = "Texte " + number(id);
+  const { author, slug, pages } = documents[id - 1];
+  const canSubmit = hosted && !here.hostname.endsWith(".github.io");
   app.className = "reader";
   app.innerHTML = `
-    <h1></h1><p class="note" id="demo"></p><h2>Table des mati�res</h2><ol class="toc"></ol>
+    <h1></h1>
     <section class="panel guess" aria-labelledby="guess-title">
-      <h2 id="guess-title">Votre hypoth�se</h2>
-      <p class="note">Discutez en �quipe, puis envoyez une r�ponse pour ce texte.</p>
-      <form>
-        <label for="team">Nom d'�quipe</label>
-        <input id="team" name="equipe" maxlength="60" required>
-        <label for="guess">Votre proposition</label>
-        <textarea id="guess" name="proposition" maxlength="300" rows="3" required></textarea>
-        <button class="primary" type="submit">Envoyer</button>
+      <h2 id="guess-title">Combien de fois chaque mot apparaît-il?</h2>
+      <p class="note" id="guess-help">Le présentateur annonce quatre mots. Entrez une estimation pour chaque mot, dans le même ordre. Si vous pensez qu’un mot n’apparaît jamais, entrez 0.</p>
+      <form aria-describedby="guess-help">
+        <label class="team-field" for="team">Nom d’équipe
+          <input id="team" name="equipe" maxlength="60" required>
+        </label>
+        <fieldset class="word-fields">
+          <legend>Nombre d’occurrences estimé</legend>
+          <div class="words">${words.map(word => `
+            <label for="mot-${word}">Mot ${word}
+              <input id="mot-${word}" name="mot-${word}" type="number" inputmode="numeric"
+                     min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required>
+            </label>`).join("")}</div>
+        </fieldset>
+        <button class="primary" type="submit" ${canSubmit ? "" : "disabled"}>Envoyer les 4 réponses</button>
+        <p class="note" ${canSubmit ? "hidden" : ""}>Pour envoyer vos réponses, ouvrez le lien du serveur de jeu donné par le présentateur.</p>
         <p class="feedback" role="status"></p>
       </form>
+    </section>
+    <section class="pdf-preview" aria-labelledby="pdf-title">
+      <div class="actions">
+        <h2 id="pdf-title">Table des matières</h2>
+        <a id="pdf-link" target="_blank" rel="noopener">Ouvrir le PDF</a>
+      </div>
+      <div id="pdf-pages"></div>
     </section>`;
-  app.querySelector("h1").textContent = title;
-  const demo = app.querySelector("#demo");
-  demo.hidden = !demonstration;
-  demo.textContent = "Table des mati�res fictive";
-  const toc = app.querySelector(".toc");
-  chapters.forEach((chapter, index) => {
-    const item = document.createElement("li");
-    const section = document.createElement("span");
-    section.className = "num";
-    section.textContent = number(index + 1);
-    const label = document.createElement("span");
-    label.textContent = chapter;
-    item.append(section, label);
-    toc.append(item);
-  });
-  document.title = title + " � Le jeu du Ctrl+F";
-  wireGuess(id);
+  app.querySelector("h1").textContent = author;
+  app.querySelector("#pdf-link").href = "documents/" + slug + ".pdf";
+  const preview = app.querySelector("#pdf-pages");
+  for (let page = 1; page <= pages; page++) {
+    const image = document.createElement("img");
+    image.src = "documents/" + slug + "-" + page + ".webp";
+    image.alt = "Table des matières de " + author + ", page " + page + " sur " + pages;
+    image.width = 1120;
+    image.height = 1450;
+    image.loading = page === 1 ? "eager" : "lazy";
+    preview.append(image);
+  }
+  document.title = author + " · Le jeu du Ctrl+F";
+  wireGuess(id, canSubmit);
 }
-function wireGuess(id) {
+function wireGuess(id, canSubmit) {
   const form = app.querySelector("form");
   const team = form.elements.equipe;
-  const guess = form.elements.proposition;
+  const inputs = words.map(word => form.elements.namedItem("mot-" + word));
   const button = form.querySelector("button");
   const status = form.querySelector("[role=status]");
   try { team.value = localStorage.getItem("ctrl-f-equipe") ?? ""; } catch {}
   form.addEventListener("submit", async event => {
     event.preventDefault();
+    if (!canSubmit || button.disabled) return;
     const equipe = team.value.trim();
-    const proposition = guess.value.trim();
+    const estimations = inputs.map(input => input.valueAsNumber);
     status.classList.remove("error");
     status.textContent = "";
-    if (!equipe || !proposition) {
+    if (!equipe || estimations.some(value => !Number.isSafeInteger(value) || value < 0)) {
       status.classList.add("error");
-      status.textContent = "Entrez un nom d'�quipe et une proposition.";
+      status.textContent = "Entrez le nom d’équipe et quatre nombres entiers de 0 ou plus.";
       return;
     }
     button.disabled = true;
@@ -309,7 +285,7 @@ function wireGuess(id) {
       const response = await fetch("/api/reponses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texte: id, equipe, proposition })
+        body: JSON.stringify({ texte: id, equipe, estimations })
       });
       const result = await response.json();
       if (!response.ok) {
@@ -318,21 +294,21 @@ function wireGuess(id) {
         return;
       }
       try { localStorage.setItem("ctrl-f-equipe", equipe); } catch {}
-      status.textContent = "R�ponse enregistr�e.";
+      status.textContent = "Vos quatre réponses ont été enregistrées.";
     } catch {
       status.classList.add("error");
-      status.textContent = "Impossible de joindre le serveur de jeu. R�essayez sans fermer la page.";
+      status.textContent = "Impossible de joindre le serveur de jeu. Réessayez sans fermer la page.";
     } finally {
       button.disabled = false;
     }
   });
 }
 function showResults() {
-  document.title = "R�sultats � Le jeu du Ctrl+F";
+  document.title = "Résultats · Le jeu du Ctrl+F";
   app.innerHTML = `
-    <h1>R�sultats</h1>
-    <p class="intro">Les propositions sont regroup�es par texte et class�es par nombre de r�ponses.</p>
-    <button class="primary" type="button">Actualiser les r�sultats</button>
+    <h1>Résultats</h1>
+    <p class="intro">Les estimations sont regroupées par auteur, puis par mot.</p>
+    <button class="primary" type="button">Actualiser les résultats</button>
     <p class="feedback" role="status"></p>
     <div class="results"></div>`;
   const button = app.querySelector("button");
@@ -342,44 +318,44 @@ function showResults() {
     button.disabled = true;
     try {
       const response = await fetch("/api/resultats");
-      if (!response.ok) throw new Error("R�sultats indisponibles.");
+      if (!response.ok) throw new Error();
       const rows = await response.json();
-      const sections = documents.map((_, index) => {
+      const sections = documents.map(({ author }, index) => {
         const entries = rows.filter(row => row.texte === index + 1);
-        const groups = new Map();
-        for (const { proposition } of entries) {
-          const key = proposition.trim().replace(/\s+/g, " ").toLocaleLowerCase("fr-CA");
-          if (!groups.has(key)) groups.set(key, { proposition, count: 0 });
-          groups.get(key).count++;
-        }
-        const sorted = [...groups.values()].sort((a, b) =>
-          b.count - a.count || a.proposition.localeCompare(b.proposition, "fr-CA"));
         const section = document.createElement("section");
         section.className = "panel";
-        section.innerHTML = '<h2></h2><p class="note"></p><ol class="toc"></ol>';
-        section.querySelector("h2").textContent = "Texte " + number(index + 1);
+        section.innerHTML = `
+          <h2></h2><p class="note"></p>
+          <div class="result-words">${words.map(word => `
+            <section><h3>Mot ${word}</h3><ul></ul></section>`).join("")}</div>`;
+        section.querySelector("h2").textContent = author;
         section.querySelector("p").textContent = entries.length
-          ? entries.length + (entries.length === 1 ? " r�ponse" : " r�ponses")
-          : "Aucune r�ponse re�ue.";
-        const list = section.querySelector("ol");
-        list.hidden = !entries.length;
-        for (const { proposition, count } of sorted) {
-          const li = document.createElement("li");
-          const label = document.createElement("span");
-          const votes = document.createElement("span");
-          label.textContent = proposition;
-          votes.textContent = count + (count === 1 ? " �quipe" : " �quipes");
-          li.append(label, votes);
-          list.append(li);
-        }
+          ? countFormat.format(entries.length) + (entries.length === 1 ? " équipe" : " équipes")
+          : "Aucune réponse reçue.";
+        section.querySelector(".result-words").hidden = !entries.length;
+        section.querySelectorAll("ul").forEach((list, wordIndex) => {
+          const groups = new Map();
+          for (const { estimations } of entries) {
+            const value = estimations[wordIndex];
+            groups.set(value, (groups.get(value) ?? 0) + 1);
+          }
+          for (const [value, count] of [...groups].sort(([a], [b]) => a - b)) {
+            const row = document.createElement("li");
+            const votes = document.createElement("span");
+            votes.textContent = countFormat.format(count) + (count === 1 ? " équipe" : " équipes");
+            row.append(countFormat.format(value) + " · ", votes);
+            list.append(row);
+          }
+        });
         return section;
       });
       results.replaceChildren(...sections);
       status.classList.remove("error");
-      status.textContent = rows.length + (rows.length === 1 ? " r�ponse re�ue au total." : " r�ponses re�ues au total.");
+      status.textContent = countFormat.format(rows.length)
+        + (rows.length === 1 ? " envoi reçu au total." : " envois reçus au total.");
     } catch {
       status.classList.add("error");
-      status.textContent = "Impossible d'actualiser les r�sultats.";
+      status.textContent = "Impossible d’actualiser les résultats.";
     } finally {
       button.disabled = false;
     }
@@ -389,18 +365,17 @@ function showResults() {
 }
 function showProjection(id) {
   app.className = "project";
-  app.innerHTML = '<p class="eyebrow" id="document-number"></p><h1></h1><canvas role="img" aria-label="Code QR de la table des mati�res"></canvas><p class="note" id="qr-status"></p><p>Scannez le code QR pour consulter la table des mati�res.</p><div class="actions"><a id="participant">Ouvrir la table des mati�res</a><a id="return">Retour aux cinq textes</a></div>';
-  app.querySelector("#document-number").textContent = "Texte " + number(id) + " / 05";
-  app.querySelector("h1").textContent = "Devinette " + number(id);
+  app.innerHTML = '<p class="eyebrow" id="document-number"></p><h1></h1><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><p>Scannez le code QR pour consulter la table des matières.</p><div class="actions"><a id="participant">Ouvrir la table des matières</a><a id="return">Retour aux textes</a></div>';
+  app.querySelector("#document-number").textContent = "Document " + number(id) + " / " + number(documents.length);
+  app.querySelector("h1").textContent = documents[id - 1].author;
   app.querySelector("#participant").href = route("texte", id);
   app.querySelector("#return").href = route();
   exposeQr(app.querySelector("canvas"), app.querySelector("#qr-status"), route("texte", id));
 }
 function showHost() {
-  app.innerHTML = '<h1>Le jeu du <strong>Ctrl+F</strong></h1><p class="intro">Choisis un texte et projette son code QR pour ouvrir la table des mati�res sur les cellulaires.</p><div class="layout"><section aria-labelledby="docs-title"><h2 id="docs-title">Les cinq textes</h2><ul class="docs"></ul><p class="note" id="demo">Gabarit avec cinq tables des mati�res fictives.</p></section><section class="panel" aria-labelledby="selected-title"><p class="eyebrow" id="selected-number"></p><h2 id="selected-title"></h2><canvas role="img" aria-label="Code QR de la table des mati�res"></canvas><p class="note" id="qr-status"></p><div class="actions"><a class="primary" id="project">Projeter le QR</a><a id="participant">Voir la table des mati�res</a></div></section></div>';
+  app.innerHTML = '<h1>Le jeu du <strong>Ctrl+F</strong></h1><p class="intro">Choisis un texte et projette son code QR pour ouvrir la table des matières sur les cellulaires.</p><div class="layout"><section aria-labelledby="docs-title"><h2 id="docs-title">Les documents</h2><ul class="docs"></ul></section><section class="panel" aria-labelledby="selected-title"><p class="eyebrow" id="selected-number"></p><h2 id="selected-title"></h2><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><div class="actions"><a class="primary" id="project">Projeter le QR</a><a id="participant">Voir la table des matières</a></div></section></div>';
   const list = app.querySelector(".docs");
-  app.querySelector("#demo").hidden = !demonstration;
-  const buttons = documents.map((_, index) => {
+  const buttons = documents.map(({ author }, index) => {
     const row = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
@@ -408,7 +383,7 @@ function showHost() {
     n.className = "num";
     n.textContent = number(index + 1);
     const label = document.createElement("span");
-    label.textContent = "Texte " + number(index + 1);
+    label.textContent = author;
     button.append(n, label);
     row.append(button);
     list.append(row);
@@ -417,8 +392,8 @@ function showHost() {
   });
   function select(id) {
     buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === id)));
-    app.querySelector("#selected-number").textContent = "Texte " + number(id) + " / 05";
-    app.querySelector("#selected-title").textContent = "Devinette " + number(id);
+    app.querySelector("#selected-number").textContent = "Document " + number(id) + " / " + number(documents.length);
+    app.querySelector("#selected-title").textContent = documents[id - 1].author;
     const url = route("texte", id);
     app.querySelector("#participant").href = url;
     app.querySelector("#project").href = route("projection", id);
