@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import re
 import sqlite3
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent
@@ -54,16 +54,27 @@ class GameHandler(BaseHTTPRequestHandler):
                        json.dumps(value, ensure_ascii=False).encode("utf-8"))
 
     def is_organizer(self):
+        bound_address = self.connection.getsockname()[0]
+        if self.client_address[0] != bound_address:
+            return False
         port = self.server.server_port
-        hosts = {"127.0.0.1", "localhost", f"127.0.0.1:{port}", f"localhost:{port}"}
-        return self.client_address[0] == "127.0.0.1" and self.headers.get("Host") in hosts
+        names = (bound_address, "localhost") if bound_address == "127.0.0.1" else (bound_address,)
+        hosts = {host for name in names for host in (name, f"{name}:{port}")}
+        return self.headers.get("Host") in hosts
 
     def do_GET(self):
-        path = urlsplit(self.path).path
-        if path in {"/resultats", "/api/resultats"} and not self.is_organizer():
+        url = urlsplit(self.path)
+        path = url.path
+        organizer = self.is_organizer()
+        if path in {"/resultats", "/api/resultats"} and not organizer:
             self.send_json(HTTPStatus.FORBIDDEN, {"erreur": "Page réservée à l’ordinateur de l’organisation."})
         elif path in {"/", "/index.html", "/resultats"}:
-            self.send_data(HTTPStatus.OK, "text/html; charset=utf-8", (ROOT / "index.html").read_bytes())
+            page = (ROOT / "index.html").read_bytes()
+            if organizer and "texte" not in parse_qs(url.query):
+                link = (b'<a class="host-link" href="/">Retour aux documents</a>' if path == "/resultats"
+                        else b'<a class="host-link" href="/resultats">R&eacute;sultats</a>')
+                page = page.replace(b"<!-- organizer-navigation -->", link, 1)
+            self.send_data(HTTPStatus.OK, "text/html; charset=utf-8", page)
         elif path == "/api/resultats":
             with closing(sqlite3.connect(self.server.database)) as db:
                 rows = db.execute("""
