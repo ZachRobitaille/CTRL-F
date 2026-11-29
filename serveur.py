@@ -78,10 +78,13 @@ class GameHandler(BaseHTTPRequestHandler):
         elif path == "/api/resultats":
             with closing(sqlite3.connect(self.server.database)) as db:
                 rows = db.execute("""
-                    SELECT texte, mot_1, mot_2, mot_3, mot_4
+                    SELECT texte, equipe, mot_1, mot_2, mot_3, mot_4
                     FROM reponses_occurrences ORDER BY rowid
                 """).fetchall()
-            self.send_json(HTTPStatus.OK, [{"texte": texte, "estimations": counts} for texte, *counts in rows])
+            self.send_json(HTTPStatus.OK, [
+                {"texte": texte, "equipe": equipe, "estimations": counts}
+                for texte, equipe, *counts in rows
+            ])
         elif DOCUMENT_PATH.fullmatch(path) and (document := ROOT / path[1:]).is_file():
             content_type = "application/pdf" if document.suffix == ".pdf" else "image/webp"
             self.send_data(HTTPStatus.OK, content_type, document.read_bytes())
