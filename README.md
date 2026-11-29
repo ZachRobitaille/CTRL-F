@@ -13,13 +13,13 @@ py -3 serveur.py
 1. Connecter l’ordinateur et les cellulaires au même réseau Wi-Fi. Si Windows demande une autorisation de pare-feu, autoriser Python sur le réseau privé utilisé pour le jeu.
 2. Dans un second terminal, lancer `ipconfig` et relever l’adresse IPv4 de la carte Wi-Fi. Sur l’ordinateur, ouvrir `http://ADRESSE-IPV4:8000/` en remplaçant `ADRESSE-IPV4` par cette adresse. Choisir le texte et cliquer sur **Projeter le QR**.
 3. Scanner un QR avec un cellulaire sur le réseau avant la partie. Si le réseau isole les appareils les uns des autres, utiliser un réseau qui permet aux cellulaires de joindre l’ordinateur, par exemple un point d’accès testé à l’avance.
-4. Pour projeter les résultats, ouvrir [la page organisateur](http://127.0.0.1:8000/resultats) sur l’ordinateur qui exécute le serveur. Cliquer sur **Actualiser les résultats** pour afficher les nouvelles réponses. Pour chaque auteur et chaque mot, la page affiche le nombre d’équipes ayant donné chaque estimation.
+4. Pour projeter les réponses, cliquer sur **Résultats** dans l’en-tête du jeu sur l’ordinateur qui exécute le serveur, ou ouvrir [la page organisateur](http://127.0.0.1:8000/resultats). Chaque tableau affiche, pour un auteur, une ligne par équipe avec son nom et ses quatre estimations. Cliquer sur **Actualiser les résultats** pour récupérer les nouveaux envois.
 
 GitHub Pages sert d’aperçu public des documents. Pour recevoir les réponses, projetez les QR ouverts à partir de l’adresse IPv4 du serveur Python à l’étape 2.
 
 ## Tables des matières et données
 
 - `/?texte=1` ouvre Béatrice Lessard-Hamel, `/?texte=2` Denis Brousseau et `/?texte=3` Gabriel Tayama. Le dossier `documents/` contient les pages de table des matières des extraits et leurs aperçus pour cellulaire.
-- Les noms d’équipe et les estimations sont enregistrés dans `reponses.sqlite3`. La page de résultats reçoit uniquement les estimations et les numéros de texte. Le fichier SQLite est exclu de Git et ne peut pas être téléchargé depuis le serveur. Les réponses de la version à texte libre restent dans leur table d’origine.
+- Les noms d’équipe et les estimations sont enregistrés dans `reponses.sqlite3`. L’accès à la page des résultats et à son API est réservé à l’ordinateur organisateur. Le fichier SQLite est exclu de Git et ne peut pas être téléchargé depuis le serveur. Les réponses de la version à texte libre restent dans leur table d’origine.
 - Pour une partie d’essai ou une nouvelle partie, exécuter `py -3 serveur.py --base essai.sqlite3` avec un nom de fichier différent. Relancer avec le même fichier permet de retrouver les réponses déjà enregistrées.
 - Une équipe dispose d’un envoi par document. Renvoyer les mêmes quatre estimations confirme l’enregistrement sans créer de doublon.
