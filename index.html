@@ -17,6 +17,8 @@ button{color:inherit;cursor:pointer}
 header{border-bottom:1px solid var(--line)}
 header div{max-width:72rem;margin:auto;padding:1rem clamp(1rem,4vw,3rem);display:flex;align-items:center;gap:.85rem;font-weight:750}
 header span{color:var(--muted);font-weight:550}
+.host-link{margin-left:auto;padding:.35rem .65rem;border:1px solid var(--line);border-radius:.45rem;text-decoration:none;text-align:center}
+.host-link:hover{background:#203734}
 kbd{font:700 1rem var(--mono);color:var(--mint);padding:.3rem .55rem;border:1px solid #507365;border-radius:.35rem;background:#192b2b}
 main{max-width:72rem;margin:auto;padding:clamp(1.8rem,5vw,4.2rem) clamp(1rem,4vw,3rem) 3rem}
 h1,h2,p{margin:0}
@@ -70,7 +72,7 @@ button:disabled{cursor:default;opacity:.65}
 </style>
 </head>
 <body>
-<header><div><kbd>Ctrl+F</kbd><span>Jeux LRiO</span></div></header>
+<header><div><kbd>Ctrl+F</kbd><span>Jeux LRiO</span><!-- organizer-navigation --></div></header>
 <main id="app"></main>
 <noscript><p>Activez JavaScript pour ouvrir les tables des matières.</p></noscript>
 <script>
