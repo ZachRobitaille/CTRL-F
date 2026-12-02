@@ -78,10 +78,10 @@ button:disabled{cursor:default;opacity:.65}
 <noscript><p>Activez JavaScript pour ouvrir les tables des matières.</p></noscript>
 <script>
 const documents = [
-  { author: "Béatrice Lessard-Hamel", slug: "lessard-hamel", pages: 3 },
-  { author: "Denis Brousseau", slug: "brousseau", pages: 3 },
-  { author: "Gabriel Tayama", slug: "tayama", pages: 6 },
-  { author: "Simon Thibault", slug: "thibault", pages: 7 }
+  { id: 4, author: "Simon Thibault", slug: "thibault", pages: 7 },
+  { id: 2, author: "Denis Brousseau", slug: "brousseau", pages: 3 },
+  { id: 1, author: "Béatrice Lessard-Hamel", slug: "lessard-hamel", pages: 3 },
+  { id: 3, author: "Gabriel Tayama", slug: "tayama", pages: 6 }
 ];
 const words = [1, 2, 3, 4];
 const countFormat = new Intl.NumberFormat("fr-CA");
@@ -182,7 +182,7 @@ function route(key, id) {
   return url.href;
 }
 const number = id => String(id).padStart(2, "0");
-const validId = id => /^[1-9]\d*$/.test(id ?? "") && Number(id) <= documents.length ? Number(id) : 0;
+const validId = value => documents.find(({ id }) => String(id) === value)?.id ?? 0;
 const hosted = /^https?:$/.test(here.protocol);
 const local = ["localhost", "127.0.0.1", "[::1]"].includes(here.hostname);
 function drawQr(canvas, url) {
@@ -218,7 +218,7 @@ function exposeQr(canvas, message, url) {
   }
 }
 function showTable(id) {
-  const { author, slug, pages } = documents[id - 1];
+  const { author, slug, pages } = documents.find(document => document.id === id);
   const canSubmit = hosted && !here.hostname.endsWith(".github.io");
   app.className = "reader";
   app.innerHTML = `
@@ -324,8 +324,8 @@ function showResults() {
       const response = await fetch("/api/resultats");
       if (!response.ok) throw new Error();
       const rows = await response.json();
-      const sections = documents.map(({ author }, index) => {
-        const entries = rows.filter(row => row.texte === index + 1);
+      const sections = documents.map(({ id, author }) => {
+        const entries = rows.filter(row => row.texte === id);
         const section = document.createElement("section");
         section.className = "panel";
         section.innerHTML = `
@@ -370,10 +370,11 @@ function showResults() {
   refresh();
 }
 function showProjection(id) {
+  const index = documents.findIndex(document => document.id === id);
   app.className = "project";
   app.innerHTML = '<p class="eyebrow" id="document-number"></p><h1></h1><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><p>Scannez le code QR pour consulter la table des matières.</p><div class="actions"><a id="participant">Ouvrir la table des matières</a><a id="return">Retour aux textes</a></div>';
-  app.querySelector("#document-number").textContent = "Document " + number(id) + " / " + number(documents.length);
-  app.querySelector("h1").textContent = documents[id - 1].author;
+  app.querySelector("#document-number").textContent = "Document " + number(index + 1) + " / " + number(documents.length);
+  app.querySelector("h1").textContent = documents[index].author;
   app.querySelector("#participant").href = route("texte", id);
   app.querySelector("#return").href = route();
   exposeQr(app.querySelector("canvas"), app.querySelector("#qr-status"), route("texte", id));
@@ -393,19 +394,20 @@ function showHost() {
     button.append(n, label);
     row.append(button);
     list.append(row);
-    button.addEventListener("click", () => select(index + 1));
+    button.addEventListener("click", () => select(index));
     return button;
   });
-  function select(id) {
-    buttons.forEach((button, index) => button.setAttribute("aria-pressed", String(index + 1 === id)));
-    app.querySelector("#selected-number").textContent = "Document " + number(id) + " / " + number(documents.length);
-    app.querySelector("#selected-title").textContent = documents[id - 1].author;
+  function select(index) {
+    const { id, author } = documents[index];
+    buttons.forEach((button, position) => button.setAttribute("aria-pressed", String(position === index)));
+    app.querySelector("#selected-number").textContent = "Document " + number(index + 1) + " / " + number(documents.length);
+    app.querySelector("#selected-title").textContent = author;
     const url = route("texte", id);
     app.querySelector("#participant").href = url;
     app.querySelector("#project").href = route("projection", id);
     exposeQr(app.querySelector("canvas"), app.querySelector("#qr-status"), url);
   }
-  select(1);
+  select(0);
 }
 const textId = validId(here.searchParams.get("texte"));
 const projectionId = validId(here.searchParams.get("projection"));
