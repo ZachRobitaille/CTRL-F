@@ -1,6 +1,6 @@
 # CTRL-F · Jeux LRiO
 
-Trois tables des matières à consulter sur cellulaire à partir des codes QR. Pour chaque document, le présentateur annonce quatre mots à voix haute. Chaque équipe discute en personne, indique quatre nombres d’occurrences estimés, puis envoie ses réponses. Utilisez un nom distinct par équipe et gardez le même nom pour les trois documents.
+Quatre extraits avec résumés et tables des matières à consulter sur cellulaire à partir des codes QR. Pour chaque document, le présentateur annonce quatre mots à voix haute. Chaque équipe discute en personne, indique quatre nombres d’occurrences estimés, puis envoie ses réponses. Utilisez un nom distinct par équipe et gardez le même nom pour les quatre documents.
 
 ## Lancer le jeu sur Windows
 
@@ -19,7 +19,7 @@ GitHub Pages sert d’aperçu public des documents. Pour recevoir les réponses,
 
 ## Tables des matières et données
 
-- `/?texte=1` ouvre Béatrice Lessard-Hamel, `/?texte=2` Denis Brousseau et `/?texte=3` Gabriel Tayama. Le dossier `documents/` contient les pages de table des matières des extraits et leurs aperçus pour cellulaire.
+- `/?texte=1` ouvre Béatrice Lessard-Hamel, `/?texte=2` Denis Brousseau, `/?texte=3` Gabriel Tayama et `/?texte=4` Simon Thibault. Le dossier `documents/` contient les PDF courts et leurs aperçus pour cellulaire. Les aperçus commencent au résumé.
 - Les noms d’équipe et les estimations sont enregistrés dans `reponses.sqlite3`. L’accès à la page des résultats et à son API est réservé à l’ordinateur organisateur. Le fichier SQLite est exclu de Git et ne peut pas être téléchargé depuis le serveur. Les réponses de la version à texte libre restent dans leur table d’origine.
 - Pour une partie d’essai ou une nouvelle partie, exécuter `py -3 serveur.py --base essai.sqlite3` avec un nom de fichier différent. Relancer avec le même fichier permet de retrouver les réponses déjà enregistrées.
 - Une équipe dispose d’un envoi par document. Renvoyer les mêmes quatre estimations confirme l’enregistrement sans créer de doublon.

@@ -12,19 +12,27 @@ from urllib.parse import parse_qs, urlsplit
 
 
 ROOT = Path(__file__).resolve().parent
-TEXT_IDS = range(1, 4)
+TEXT_IDS = range(1, 5)
 MAX_BODY = 8192
 MAX_COUNT = 2**53 - 1
-DOCUMENT_PATH = re.compile(r"/documents/(?:lessard-hamel|brousseau|tayama)(?:\.pdf|-[1-4]\.webp)")
+DOCUMENT_PATH = re.compile(r"/documents/(?:lessard-hamel|brousseau|tayama|thibault)(?:\.pdf|-[1-7]\.webp)")
 
 
 class GameServer(ThreadingHTTPServer):
     def __init__(self, address, database):
         self.database = database
-        with closing(sqlite3.connect(database)) as db:
+        with closing(sqlite3.connect(database)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            legacy = db.execute("""
+                SELECT sql FROM sqlite_master
+                WHERE type = 'table' AND name = 'reponses_occurrences'
+            """).fetchone()
+            needs_migration = legacy is not None and "texte BETWEEN 1 AND 3" in legacy[0]
+            if needs_migration:
+                db.execute("ALTER TABLE reponses_occurrences RENAME TO anciennes_occurrences")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS reponses_occurrences (
-                    texte INTEGER NOT NULL CHECK (texte BETWEEN 1 AND 3),
+                    texte INTEGER NOT NULL CHECK (texte >= 1),
                     equipe TEXT NOT NULL,
                     cle_equipe TEXT NOT NULL,
                     mot_1 INTEGER NOT NULL CHECK (mot_1 >= 0),
@@ -34,6 +42,13 @@ class GameServer(ThreadingHTTPServer):
                     PRIMARY KEY (texte, cle_equipe)
                 )
             """)
+            if needs_migration:
+                db.execute("""
+                    INSERT INTO reponses_occurrences
+                    SELECT texte, equipe, cle_equipe, mot_1, mot_2, mot_3, mot_4
+                    FROM anciennes_occurrences ORDER BY rowid
+                """)
+                db.execute("DROP TABLE anciennes_occurrences")
         super().__init__(address, GameHandler)
 
 
