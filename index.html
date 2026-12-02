@@ -79,7 +79,8 @@ button:disabled{cursor:default;opacity:.65}
 <script>
 const documents = [
   { id: 4, author: "Simon Thibault", slug: "thibault", pages: 7 },
-  { id: 2, author: "Denis Brousseau", slug: "brousseau", pages: 3 },
+  { id: 2, author: "Denis Brousseau", slug: "brousseau", pages: 3,
+    terms: ["Zernike", "miroir", "prototype", "déformation"] },
   { id: 1, author: "Béatrice Lessard-Hamel", slug: "lessard-hamel", pages: 3 },
   { id: 3, author: "Gabriel Tayama", slug: "tayama", pages: 6 }
 ];
@@ -218,14 +219,14 @@ function exposeQr(canvas, message, url) {
   }
 }
 function showTable(id) {
-  const { author, slug, pages } = documents.find(document => document.id === id);
+  const { author, slug, pages, terms } = documents.find(document => document.id === id);
   const canSubmit = hosted && !here.hostname.endsWith(".github.io");
   app.className = "reader";
   app.innerHTML = `
     <h1></h1>
     <section class="panel guess" aria-labelledby="guess-title">
       <h2 id="guess-title">Combien de fois chaque mot apparaît-il?</h2>
-      <p class="note" id="guess-help">Le présentateur annonce quatre mots. Entrez une estimation pour chaque mot, dans le même ordre. Si vous pensez qu’un mot n’apparaît jamais, entrez 0.</p>
+      <p class="note" id="guess-help">${terms ? "Entrez une estimation pour chacun des quatre mots ci-dessous." : "Le présentateur annonce quatre mots. Entrez une estimation pour chaque mot, dans le même ordre."} Si vous pensez qu’un mot n’apparaît jamais, entrez 0.</p>
       <form aria-describedby="guess-help">
         <label class="team-field" for="team">Nom d’équipe
           <input id="team" name="equipe" maxlength="60" required>
@@ -233,7 +234,7 @@ function showTable(id) {
         <fieldset class="word-fields">
           <legend>Nombre d’occurrences estimé</legend>
           <div class="words">${words.map(word => `
-            <label for="mot-${word}">Mot ${word}
+            <label for="mot-${word}">${terms?.[word - 1] ?? `Mot ${word}`}
               <input id="mot-${word}" name="mot-${word}" type="number" inputmode="numeric"
                      min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required>
             </label>`).join("")}</div>
@@ -324,7 +325,7 @@ function showResults() {
       const response = await fetch("/api/resultats");
       if (!response.ok) throw new Error();
       const rows = await response.json();
-      const sections = documents.map(({ id, author }) => {
+      const sections = documents.map(({ id, author, terms }) => {
         const entries = rows.filter(row => row.texte === id);
         const section = document.createElement("section");
         section.className = "panel";
@@ -333,7 +334,7 @@ function showResults() {
           <div class="result-table">
             <table><thead><tr>
               <th scope="col">Équipe</th>
-              ${words.map(word => `<th scope="col">Mot ${word}</th>`).join("")}
+              ${words.map(word => `<th scope="col">${terms?.[word - 1] ?? `Mot ${word}`}</th>`).join("")}
             </tr></thead><tbody></tbody></table>
           </div>`;
         section.querySelector("h2").textContent = author;
