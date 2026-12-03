@@ -47,7 +47,7 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .guess{margin-top:1.35rem}
 .guess label,.guess legend{font-weight:650}
 .guess label{display:block}
-.guess input{display:block;width:100%;min-width:0;margin-top:.35rem;padding:.65rem .75rem;color:var(--text);background:var(--bg);border:1px solid #637781;border-radius:.45rem;font:inherit}
+.guess :is(input,select){display:block;width:100%;min-width:0;margin-top:.35rem;padding:.65rem .75rem;color:var(--text);background:var(--bg);border:1px solid #637781;border-radius:.45rem;font:inherit}
 .team-field{max-width:22rem;margin-top:1rem}
 .word-fields{min-width:0;border:0;padding:0;margin:1.15rem 0 0}
 .word-fields legend{padding:0;margin-bottom:.45rem}
@@ -328,38 +328,7 @@ function showResults() {
       const response = await fetch("/api/resultats");
       if (!response.ok) throw new Error();
       const rows = await response.json();
-      const sections = documents.map(({ id, author, terms }) => {
-        const entries = rows.filter(row => row.texte === id);
-        const section = document.createElement("section");
-        section.className = "panel";
-        section.innerHTML = `
-          <h2></h2><p class="note"></p>
-          <div class="result-table">
-            <table><thead><tr>
-              <th scope="col">Équipe</th>
-              ${words.map(word => `<th scope="col">${terms?.[word - 1] ?? `Mot ${word}`}</th>`).join("")}
-            </tr></thead><tbody></tbody></table>
-          </div>`;
-        section.querySelector("h2").textContent = author;
-        section.querySelector("table").setAttribute("aria-label", "Réponses pour " + author);
-        section.querySelector("p").textContent = entries.length
-          ? countFormat.format(entries.length) + (entries.length === 1 ? " équipe" : " équipes")
-          : "Aucune réponse reçue.";
-        section.querySelector(".result-table").hidden = !entries.length;
-        const body = section.querySelector("tbody");
-        for (const { equipe, estimations } of entries) {
-          const row = body.insertRow();
-          const team = document.createElement("th");
-          team.scope = "row";
-          team.textContent = equipe;
-          row.append(team);
-          for (const estimate of estimations) {
-            row.insertCell().textContent = countFormat.format(estimate);
-          }
-        }
-        return section;
-      });
-      results.replaceChildren(...sections);
+      renderResultTables(rows, results);
       status.classList.remove("error");
       status.textContent = countFormat.format(rows.length)
         + (rows.length === 1 ? " envoi reçu au total." : " envois reçus au total.");
@@ -372,6 +341,126 @@ function showResults() {
   }
   button.addEventListener("click", refresh);
   refresh();
+}
+function renderResultTables(rows, results) {
+  const sections = documents.map(({ id, author, terms }) => {
+    const entries = rows.filter(row => row.texte === id);
+    const section = document.createElement("section");
+    section.className = "panel";
+    section.innerHTML = `
+      <h2></h2><p class="note"></p>
+      <div class="result-table">
+        <table><thead><tr>
+          <th scope="col">Équipe</th>
+          ${words.map(word => `<th scope="col">${terms?.[word - 1] ?? `Mot ${word}`}</th>`).join("")}
+        </tr></thead><tbody></tbody></table>
+      </div>`;
+    section.querySelector("h2").textContent = author;
+    section.querySelector("table").setAttribute("aria-label", "Réponses pour " + author);
+    section.querySelector("p").textContent = entries.length
+      ? countFormat.format(entries.length) + (entries.length === 1 ? " équipe" : " équipes")
+      : "Aucune réponse reçue.";
+    section.querySelector(".result-table").hidden = !entries.length;
+    const body = section.querySelector("tbody");
+    for (const { equipe, estimations } of entries) {
+      const row = body.insertRow();
+      const team = document.createElement("th");
+      team.scope = "row";
+      team.textContent = equipe;
+      row.append(team);
+      for (const estimate of estimations) {
+        row.insertCell().textContent = countFormat.format(estimate);
+      }
+    }
+    return section;
+  });
+  results.replaceChildren(...sections);
+}
+function showManualResults(projection) {
+  const key = "ctrl-f-manual-results-v1";
+  document.title = "Résultats · Le jeu du Ctrl+F";
+  app.innerHTML = `
+    <h1>Résultats</h1>
+    <nav class="actions" aria-label="Résultats">
+      <a id="results-home">Accueil du jeu</a>
+      <a class="primary" id="results-mode">${projection ? "Reprendre la saisie" : "Projeter les résultats"}</a>
+    </nav>
+    <form class="panel guess" ${projection ? "hidden" : ""}>
+      <h2>Saisir les réponses d’une équipe</h2>
+      <p class="note">Les réponses sont enregistrées dans ce navigateur. Pour corriger un envoi, saisis de nouveau le même nom d’équipe pour le même document.</p>
+      <label class="team-field">Document
+        <select name="texte">${documents.map(({id, author}) => `<option value="${id}">${author}</option>`).join("")}</select>
+      </label>
+      <label class="team-field">Nom d’équipe
+        <input name="equipe" maxlength="60" required>
+      </label>
+      <fieldset class="word-fields">
+        <legend>Estimations</legend>
+        <div class="words">${words.map(word => `<label><span>Mot ${word}</span><input name="mot-${word}" type="number" inputmode="numeric" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required></label>`).join("")}</div>
+      </fieldset>
+      <button class="primary" type="submit">Enregistrer les réponses</button>
+    </form>
+    <p class="feedback" role="status"></p>
+    <div class="results"></div>`;
+  app.querySelector("#results-home").href = route();
+  app.querySelector("#results-mode").href = route("resultats", projection ? "manuel" : "projection");
+  const status = app.querySelector("[role=status]");
+  const results = app.querySelector(".results");
+  let rows = [];
+  try {
+    rows = JSON.parse(localStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(rows)) throw new Error();
+  } catch {
+    status.classList.add("error");
+    status.textContent = "Le navigateur ne peut pas lire les réponses sauvegardées.";
+    return;
+  }
+  renderResultTables(rows, results);
+  if (projection) return;
+
+  const form = app.querySelector("form");
+  const fields = [...form.querySelectorAll(".words label")];
+  const inputs = fields.map(label => label.querySelector("input"));
+  const documentSelect = form.elements.texte;
+  function updateTerms() {
+    const selected = documents.find(({ id }) => id === Number(documentSelect.value));
+    fields.forEach((label, index) => {
+      label.querySelector("span").textContent = selected.terms?.[index] ?? ("Mot " + (index + 1));
+    });
+  }
+  documentSelect.addEventListener("change", updateTerms);
+  updateTerms();
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const texte = Number(documentSelect.value);
+    const equipe = form.elements.equipe.value.trim().replace(/\s+/g, " ");
+    const estimations = inputs.map(input => input.valueAsNumber);
+    status.classList.remove("error");
+    if (!equipe || estimations.some(n => !Number.isSafeInteger(n) || n < 0)) {
+      status.classList.add("error");
+      status.textContent = "Entre le nom de l’équipe et quatre nombres entiers de 0 ou plus.";
+      return;
+    }
+    const entry = { texte, equipe, estimations };
+    const position = rows.findIndex(row => row.texte === texte &&
+      row.equipe.toLocaleLowerCase("fr-CA") === equipe.toLocaleLowerCase("fr-CA"));
+    const updated = rows.slice();
+    if (position < 0) updated.push(entry);
+    else updated[position] = entry;
+    try {
+      localStorage.setItem(key, JSON.stringify(updated));
+    } catch {
+      status.classList.add("error");
+      status.textContent = "Le navigateur n’a pas pu enregistrer les réponses.";
+      return;
+    }
+    rows = updated;
+    renderResultTables(rows, results);
+    status.textContent = position < 0 ? "Réponses enregistrées." : "Réponses corrigées.";
+    form.elements.equipe.value = "";
+    inputs.forEach(input => { input.value = ""; });
+    form.elements.equipe.focus();
+  });
 }
 function showProjection(id) {
   const index = documents.findIndex(document => document.id === id);
@@ -386,16 +475,15 @@ function showProjection(id) {
 function showHost() {
   app.innerHTML = '<h1>Le jeu du <strong>Ctrl+F</strong></h1><p class="intro">Choisis un texte et projette son code QR pour ouvrir la table des matières sur les cellulaires.</p><div class="layout"><section aria-labelledby="docs-title"><h2 id="docs-title">Les documents</h2><ul class="docs"></ul></section><section class="panel" aria-labelledby="selected-title"><p class="eyebrow" id="selected-number"></p><h2 id="selected-title"></h2><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><div class="actions"><a class="primary" id="project">Projeter le QR</a><a id="participant">Voir la table des matières</a></div></section></div>';
   const organizer = document.querySelector("header .host-link");
-  if (organizer || here.hostname.endsWith(".github.io")) {
-    app.querySelector(".layout").insertAdjacentHTML("beforebegin", `
-      <section class="panel results-access" aria-labelledby="results-access-title">
-        <div>
-          <h2 id="results-access-title">Résultats</h2>
-          ${organizer ? "" : '<p class="note">À ouvrir sur l’ordinateur qui héberge le jeu.</p>'}
-        </div>
-        <a class="primary" href="${organizer ? "/resultats" : "http://127.0.0.1:8000/resultats"}">Ouvrir les résultats</a>
-      </section>`);
-  }
+  app.querySelector(".layout").insertAdjacentHTML("beforebegin", `
+    <section class="panel results-access" aria-labelledby="results-access-title">
+      <h2 id="results-access-title">Résultats</h2>
+      <div class="actions">
+        ${organizer ? '<a href="/resultats">Résultats des envois</a>' : ""}
+        <a class="primary" id="manual-results">Saisir et projeter les réponses</a>
+      </div>
+    </section>`);
+  app.querySelector("#manual-results").href = route("resultats", "manuel");
   const list = app.querySelector(".docs");
   const buttons = documents.map(({ author }, index) => {
     const row = document.createElement("li");
@@ -426,7 +514,9 @@ function showHost() {
 }
 const textId = validId(here.searchParams.get("texte"));
 const projectionId = validId(here.searchParams.get("projection"));
+const resultsMode = here.searchParams.get("resultats");
 if (here.pathname === "/resultats") showResults();
+else if (resultsMode === "manuel" || resultsMode === "projection") showManualResults(resultsMode === "projection");
 else if (textId) showTable(textId);
 else if (projectionId) showProjection(projectionId);
 else showHost();
