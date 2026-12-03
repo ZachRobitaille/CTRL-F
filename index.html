@@ -52,9 +52,8 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .word-fields{min-width:0;border:0;padding:0;margin:1.15rem 0 0}
 .word-fields legend{padding:0;margin-bottom:.45rem}
 .words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
-.guess-terms{margin:.85rem 0 0;padding:0;list-style:none}
-.guess-terms li{font-weight:650}
-.words :is(label,li){padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
+.guess-terms{margin-top:.85rem}
+.words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
 .guess .actions button.primary{margin-top:0}
 .reset-responses{padding:.5rem .75rem;border:1px solid #93685f;border-radius:.45rem;background:none;color:#ffc7b9}
@@ -234,8 +233,13 @@ function showTable(id) {
     <h1></h1>
     <section class="panel guess" aria-labelledby="guess-title">
       <h2 id="guess-title">Combien de fois chaque mot apparaît-il?</h2>
-      <p class="note">${terms ? "Estimez le nombre d’occurrences de chaque mot ci-dessous." : "Estimez le nombre d’occurrences des quatre mots annoncés par l’animateur."} Donnez vos quatre estimations à voix haute, dans l’ordre.</p>
-      ${terms ? `<ol class="words guess-terms">${terms.map(term => `<li>${term}</li>`).join("")}</ol>` : ""}
+      <p class="note" id="guess-help">Notez vos estimations${terms ? "" : " pour les mots annoncés par l’animateur"}. À votre tour, donnez-les à voix haute, dans l’ordre.</p>
+      <div class="words guess-terms" role="group" aria-describedby="guess-help" aria-label="Vos estimations">
+        ${words.map(word => `
+          <label>${terms?.[word - 1] ?? `Mot ${word}`}
+            <input type="number" inputmode="numeric" min="0" step="1">
+          </label>`).join("")}
+      </div>
     </section>
     <section class="pdf-preview" aria-labelledby="pdf-title">
       <div class="actions">
@@ -246,6 +250,22 @@ function showTable(id) {
     </section>`;
   app.querySelector("h1").textContent = author;
   app.querySelector("#pdf-link").href = "documents/" + slug + ".pdf";
+  const storageKey = "ctrl-f-estimations-" + slug;
+  const inputs = Array.from(app.querySelectorAll(".guess-terms input"));
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "[]");
+    if (Array.isArray(saved)) {
+      inputs.forEach((input, index) => { input.value = saved[index] ?? ""; });
+    }
+  } catch {}
+  for (const input of inputs) {
+    input.addEventListener("input", () => {
+      try {
+        const estimates = inputs.map(field => field.validity.valid ? field.value : "");
+        sessionStorage.setItem(storageKey, JSON.stringify(estimates));
+      } catch {}
+    });
+  }
   const preview = app.querySelector("#pdf-pages");
   for (let page = 1; page <= pages; page++) {
     const image = document.createElement("img");
