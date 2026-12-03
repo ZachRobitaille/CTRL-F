@@ -54,6 +54,9 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
 .words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
+.guess .actions button.primary{margin-top:0}
+.reset-responses{padding:.5rem .75rem;border:1px solid #93685f;border-radius:.45rem;background:none;color:#ffc7b9}
+.reset-responses:not(:disabled):hover{background:#3b292d}
 button:disabled{cursor:default;opacity:.65}
 .feedback:empty{display:none}
 .feedback{margin-top:.75rem;color:var(--mint)}
@@ -398,7 +401,10 @@ function showManualResults(projection) {
         <legend>Estimations</legend>
         <div class="words">${words.map(word => `<label><span>Mot ${word}</span><input name="mot-${word}" type="number" inputmode="numeric" min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required></label>`).join("")}</div>
       </fieldset>
-      <button class="primary" type="submit">Enregistrer les réponses</button>
+      <div class="actions">
+        <button class="primary" type="submit">Enregistrer les réponses</button>
+        <button class="reset-responses" type="button" disabled>Réinitialiser les réponses</button>
+      </div>
     </form>
     <p class="feedback" role="status"></p>
     <div class="results"></div>`;
@@ -422,6 +428,23 @@ function showManualResults(projection) {
   const fields = [...form.querySelectorAll(".words label")];
   const inputs = fields.map(label => label.querySelector("input"));
   const documentSelect = form.elements.texte;
+  const reset = form.querySelector(".reset-responses");
+  reset.disabled = rows.length === 0;
+  reset.addEventListener("click", () => {
+    if (!rows.length || !window.confirm("Effacer les réponses de toutes les équipes pour les quatre documents?")) return;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      status.classList.add("error");
+      status.textContent = "Le navigateur n’a pas pu effacer les réponses.";
+      return;
+    }
+    rows = [];
+    reset.disabled = true;
+    renderResultTables(rows, results);
+    status.classList.remove("error");
+    status.textContent = "Toutes les réponses ont été effacées.";
+  });
   function updateTerms() {
     const selected = documents.find(({ id }) => id === Number(documentSelect.value));
     fields.forEach((label, index) => {
@@ -455,6 +478,7 @@ function showManualResults(projection) {
       return;
     }
     rows = updated;
+    reset.disabled = false;
     renderResultTables(rows, results);
     status.textContent = position < 0 ? "Réponses enregistrées." : "Réponses corrigées.";
     form.elements.equipe.value = "";
