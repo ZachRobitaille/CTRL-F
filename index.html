@@ -56,8 +56,8 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
 .guess .actions button.primary{margin-top:0}
-.reset-responses{padding:.5rem .75rem;border:1px solid #93685f;border-radius:.45rem;background:none;color:#ffc7b9}
-.reset-responses:not(:disabled):hover{background:#3b292d}
+.delete-response{padding:.5rem .75rem;border:1px solid #93685f;border-radius:.45rem;background:none;color:#ffc7b9}
+.delete-response:hover{background:#3b292d}
 button:disabled{cursor:default;opacity:.65}
 .feedback:empty{display:none}
 .feedback{margin-top:.75rem;color:var(--mint)}
@@ -309,7 +309,7 @@ function showResults() {
   button.addEventListener("click", refresh);
   refresh();
 }
-function renderResultTables(rows, results) {
+function renderResultTables(rows, results, onDelete) {
   const sections = documents.map(({ id, author, terms }) => {
     const entries = rows.filter(row => row.texte === id);
     const section = document.createElement("section");
@@ -320,6 +320,7 @@ function renderResultTables(rows, results) {
         <table><thead><tr>
           <th scope="col">Équipe</th>
           ${words.map(word => `<th scope="col">${terms?.[word - 1] ?? `Mot ${word}`}</th>`).join("")}
+          ${onDelete ? '<th scope="col">Action</th>' : ""}
         </tr></thead><tbody></tbody></table>
       </div>`;
     section.querySelector("h2").textContent = author;
@@ -329,7 +330,8 @@ function renderResultTables(rows, results) {
       : "Aucune réponse reçue.";
     section.querySelector(".result-table").hidden = !entries.length;
     const body = section.querySelector("tbody");
-    for (const { equipe, estimations } of entries) {
+    for (const entry of entries) {
+      const { equipe, estimations } = entry;
       const row = body.insertRow();
       const team = document.createElement("th");
       team.scope = "row";
@@ -337,6 +339,15 @@ function renderResultTables(rows, results) {
       row.append(team);
       for (const estimate of estimations) {
         row.insertCell().textContent = countFormat.format(estimate);
+      }
+      if (onDelete) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "delete-response";
+        button.textContent = "Supprimer";
+        button.setAttribute("aria-label", `Supprimer les réponses de ${equipe} pour ${author}`);
+        button.addEventListener("click", () => onDelete(entry, author));
+        row.insertCell().append(button);
       }
     }
     return section;
@@ -367,7 +378,6 @@ function showManualResults(projection) {
       </fieldset>
       <div class="actions">
         <button class="primary" type="submit">Enregistrer les réponses</button>
-        <button class="reset-responses" type="button" disabled>Réinitialiser les réponses</button>
       </div>
     </form>
     <p class="feedback" role="status"></p>
@@ -385,30 +395,28 @@ function showManualResults(projection) {
     status.textContent = "Le navigateur ne peut pas lire les réponses sauvegardées.";
     return;
   }
-  renderResultTables(rows, results);
+  renderResultTables(rows, results, projection ? undefined : deleteResponse);
   if (projection) return;
 
   const form = app.querySelector("form");
   const fields = [...form.querySelectorAll(".words label")];
   const inputs = fields.map(label => label.querySelector("input"));
   const documentSelect = form.elements.texte;
-  const reset = form.querySelector(".reset-responses");
-  reset.disabled = rows.length === 0;
-  reset.addEventListener("click", () => {
-    if (!rows.length || !window.confirm("Effacer les réponses de toutes les équipes pour les quatre documents?")) return;
+  function deleteResponse(entry, author) {
+    if (!window.confirm(`Supprimer les quatre réponses de « ${entry.equipe} » pour ${author}?`)) return;
+    const updated = rows.filter(row => row !== entry);
     try {
-      localStorage.removeItem(key);
+      localStorage.setItem(key, JSON.stringify(updated));
     } catch {
       status.classList.add("error");
-      status.textContent = "Le navigateur n’a pas pu effacer les réponses.";
+      status.textContent = "Le navigateur n’a pas pu supprimer les réponses.";
       return;
     }
-    rows = [];
-    reset.disabled = true;
-    renderResultTables(rows, results);
+    rows = updated;
+    renderResultTables(rows, results, deleteResponse);
     status.classList.remove("error");
-    status.textContent = "Toutes les réponses ont été effacées.";
-  });
+    status.textContent = `Réponses de « ${entry.equipe} » supprimées pour ${author}.`;
+  }
   function updateTerms() {
     const selected = documents.find(({ id }) => id === Number(documentSelect.value));
     fields.forEach((label, index) => {
@@ -442,8 +450,7 @@ function showManualResults(projection) {
       return;
     }
     rows = updated;
-    reset.disabled = false;
-    renderResultTables(rows, results);
+    renderResultTables(rows, results, deleteResponse);
     status.textContent = position < 0 ? "Réponses enregistrées." : "Réponses corrigées.";
     form.elements.equipe.value = "";
     inputs.forEach(input => { input.value = ""; });
