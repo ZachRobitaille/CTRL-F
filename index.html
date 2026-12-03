@@ -19,6 +19,7 @@ header div{max-width:72rem;margin:auto;padding:1rem clamp(1rem,4vw,3rem);display
 header span{color:var(--muted);font-weight:550}
 .host-link{margin-left:auto;padding:.35rem .65rem;border:1px solid var(--line);border-radius:.45rem;text-decoration:none;text-align:center}
 .host-link:hover{background:#203734}
+.results-access{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem 1.25rem;margin-top:1.5rem;padding:.85rem 1rem}
 kbd{font:700 1rem var(--mono);color:var(--mint);padding:.3rem .55rem;border:1px solid #507365;border-radius:.35rem;background:#192b2b}
 main{max-width:72rem;margin:auto;padding:clamp(1.8rem,5vw,4.2rem) clamp(1rem,4vw,3rem) 3rem}
 h1,h2,p{margin:0}
@@ -384,6 +385,17 @@ function showProjection(id) {
 }
 function showHost() {
   app.innerHTML = '<h1>Le jeu du <strong>Ctrl+F</strong></h1><p class="intro">Choisis un texte et projette son code QR pour ouvrir la table des matières sur les cellulaires.</p><div class="layout"><section aria-labelledby="docs-title"><h2 id="docs-title">Les documents</h2><ul class="docs"></ul></section><section class="panel" aria-labelledby="selected-title"><p class="eyebrow" id="selected-number"></p><h2 id="selected-title"></h2><canvas role="img" aria-label="Code QR de la table des matières"></canvas><p class="note" id="qr-status"></p><div class="actions"><a class="primary" id="project">Projeter le QR</a><a id="participant">Voir la table des matières</a></div></section></div>';
+  const organizer = document.querySelector("header .host-link");
+  if (organizer || here.hostname.endsWith(".github.io")) {
+    app.querySelector(".layout").insertAdjacentHTML("beforebegin", `
+      <section class="panel results-access" aria-labelledby="results-access-title">
+        <div>
+          <h2 id="results-access-title">Résultats</h2>
+          ${organizer ? "" : '<p class="note">À ouvrir sur l’ordinateur qui héberge le jeu.</p>'}
+        </div>
+        <a class="primary" href="${organizer ? "/resultats" : "http://127.0.0.1:8000/resultats"}">Ouvrir les résultats</a>
+      </section>`);
+  }
   const list = app.querySelector(".docs");
   const buttons = documents.map(({ author }, index) => {
     const row = document.createElement("li");
