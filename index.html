@@ -52,7 +52,9 @@ canvas{display:block;width:min(100%,16.5rem);height:auto;margin:1.25rem auto;bac
 .word-fields{min-width:0;border:0;padding:0;margin:1.15rem 0 0}
 .word-fields legend{padding:0;margin-bottom:.45rem}
 .words{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
-.words label{padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
+.guess-terms{margin:.85rem 0 0;padding:0;list-style:none}
+.guess-terms li{font-weight:650}
+.words :is(label,li){padding:.65rem;border:1px solid var(--line);border-radius:.55rem}
 button.primary{border:0;margin-top:1rem}
 .guess .actions button.primary{margin-top:0}
 .reset-responses{padding:.5rem .75rem;border:1px solid #93685f;border-radius:.45rem;background:none;color:#ffc7b9}
@@ -226,29 +228,13 @@ function exposeQr(canvas, message, url) {
 }
 function showTable(id) {
   const { author, slug, pages, terms } = documents.find(document => document.id === id);
-  const canSubmit = hosted && !here.hostname.endsWith(".github.io");
   app.className = "reader";
   app.innerHTML = `
     <h1></h1>
     <section class="panel guess" aria-labelledby="guess-title">
       <h2 id="guess-title">Combien de fois chaque mot apparaît-il?</h2>
-      <p class="note" id="guess-help">${terms ? "Entrez une estimation pour chacun des quatre mots ci-dessous." : "Le présentateur annonce quatre mots. Entrez une estimation pour chaque mot, dans le même ordre."} Si vous pensez qu’un mot n’apparaît jamais, entrez 0.</p>
-      <form aria-describedby="guess-help">
-        <label class="team-field" for="team">Nom d’équipe
-          <input id="team" name="equipe" maxlength="60" required>
-        </label>
-        <fieldset class="word-fields">
-          <legend>Nombre d’occurrences estimé</legend>
-          <div class="words">${words.map(word => `
-            <label for="mot-${word}">${terms?.[word - 1] ?? `Mot ${word}`}
-              <input id="mot-${word}" name="mot-${word}" type="number" inputmode="numeric"
-                     min="0" max="${Number.MAX_SAFE_INTEGER}" step="1" required>
-            </label>`).join("")}</div>
-        </fieldset>
-        <button class="primary" type="submit" ${canSubmit ? "" : "disabled"}>Envoyer les 4 réponses</button>
-        <p class="note" ${canSubmit ? "hidden" : ""}>Pour envoyer vos réponses, ouvrez le lien du serveur de jeu donné par le présentateur.</p>
-        <p class="feedback" role="status"></p>
-      </form>
+      <p class="note">${terms ? "Estimez le nombre d’occurrences de chaque mot ci-dessous." : "Estimez le nombre d’occurrences des quatre mots annoncés par l’animateur."} Donnez vos quatre estimations à voix haute, dans l’ordre.</p>
+      ${terms ? `<ol class="words guess-terms">${terms.map(term => `<li>${term}</li>`).join("")}</ol>` : ""}
     </section>
     <section class="pdf-preview" aria-labelledby="pdf-title">
       <div class="actions">
@@ -270,49 +256,6 @@ function showTable(id) {
     preview.append(image);
   }
   document.title = author + " · Le jeu du Ctrl+F";
-  wireGuess(id, canSubmit);
-}
-function wireGuess(id, canSubmit) {
-  const form = app.querySelector("form");
-  const team = form.elements.equipe;
-  const inputs = words.map(word => form.elements.namedItem("mot-" + word));
-  const button = form.querySelector("button");
-  const status = form.querySelector("[role=status]");
-  try { team.value = localStorage.getItem("ctrl-f-equipe") ?? ""; } catch {}
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (!canSubmit || button.disabled) return;
-    const equipe = team.value.trim();
-    const estimations = inputs.map(input => input.valueAsNumber);
-    status.classList.remove("error");
-    status.textContent = "";
-    if (!equipe || estimations.some(value => !Number.isSafeInteger(value) || value < 0)) {
-      status.classList.add("error");
-      status.textContent = "Entrez le nom d’équipe et quatre nombres entiers de 0 ou plus.";
-      return;
-    }
-    button.disabled = true;
-    try {
-      const response = await fetch("/api/reponses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texte: id, equipe, estimations })
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        status.classList.add("error");
-        status.textContent = result.erreur;
-        return;
-      }
-      try { localStorage.setItem("ctrl-f-equipe", equipe); } catch {}
-      status.textContent = "Vos quatre réponses ont été enregistrées.";
-    } catch {
-      status.classList.add("error");
-      status.textContent = "Impossible de joindre le serveur de jeu. Réessayez sans fermer la page.";
-    } finally {
-      button.disabled = false;
-    }
-  });
 }
 function showResults() {
   document.title = "Résultats · Le jeu du Ctrl+F";
